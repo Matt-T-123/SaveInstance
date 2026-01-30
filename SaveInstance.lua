@@ -1,6 +1,6 @@
 --[[
     SaveInstance
-    28/01/2026
+    30/01/2026
     By: Matt.T <3
 
     Exports the instance(s) into a rblx format and sets to clipboard.
@@ -31,7 +31,10 @@ local DEFAULT_CONFIG = {
     includeChildrenOfFiltered = false,
 
     -- Script decompilation
-    decompileScripts = true,
+    decompileScripts = false,
+
+    -- Exclude Players
+    excludePlayers = true,
 
     -- Mini console at bottom left
     showConsole = true,
@@ -40,7 +43,10 @@ local DEFAULT_CONFIG = {
 _G.CONFIG = _G.CONFIG or DEFAULT_CONFIG
 
 local Workspace = game:GetService('Workspace')
+local Players = game:GetService('Players')
 local Camera = Workspace.CurrentCamera
+
+local PLAYER_NAME_SET = nil
 
 local KNOWN_PROPERTIES = {
     Workspace = {
@@ -841,6 +847,32 @@ local function safeGet(inst, prop)
     return nil
 end
 
+local function buildPlayerNameSet()
+    if not _G.CONFIG.excludePlayers then
+        return nil
+    end
+    local set = {}
+    local localPlayer = safeGet(Players, 'LocalPlayer')
+    if localPlayer then
+        local lpName = safeGet(localPlayer, 'Name')
+        if type(lpName) == 'string' then
+            set[lpName] = true
+        end
+    end
+    local ok, list = pcall(function()
+        return Players:GetPlayers()
+    end)
+    if ok and type(list) == 'table' then
+        for _, player in ipairs(list) do
+            local name = safeGet(player, 'Name')
+            if type(name) == 'string' then
+                set[name] = true
+            end
+        end
+    end
+    return set
+end
+
 local function tryDecompileScript(inst)
     if not _G.CONFIG.decompileScripts then
         return nil
@@ -895,6 +927,14 @@ local function shouldExportInstance(inst)
 
     local name = safeGet(inst, 'Name')
     if type(name) == 'string' then
+        if _G.CONFIG.excludePlayers and className == 'Model' and PLAYER_NAME_SET and PLAYER_NAME_SET[name] then
+            local okDesc = pcall(function()
+                return inst:IsDescendantOf(Workspace)
+            end)
+            if okDesc then
+                return false
+            end
+        end
         if _G.CONFIG.excludeNames and _G.CONFIG.excludeNames[name] then
             return false
         end
@@ -916,6 +956,9 @@ local function shouldExportService(inst)
     local name = safeGet(inst, 'Name')
     if type(name) ~= 'string' then
         return true
+    end
+    if _G.CONFIG.excludePlayers and name == 'Players' then
+        return false
     end
     if _G.CONFIG.excludeServices and _G.CONFIG.excludeServices[name] then
         return false
@@ -1603,6 +1646,7 @@ end
 
 local function exportToXml(root)
     local out = {}
+    PLAYER_NAME_SET = buildPlayerNameSet()
     push(out, "<?xml version=\"1.0\" encoding=\"utf-8\"?>")
     push(out, '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">')
     push(out, '<External>null</External>')
