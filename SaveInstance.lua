@@ -567,6 +567,28 @@ local KNOWN_PROPERTIES = {
         'Size',
         'Threshold',
     },
+
+    Sound = {
+        'Archivable',
+        'ClassName',
+        'Name',
+        'Parent',
+        'UniqueId',
+        'PlayOnRemove',
+        'IsLoaded',
+        'TimeLength',
+        'RollOffMaxDistance',
+        'RollOffMinDistance',
+        'RollOffMode',
+        'Looped',
+        'PlaybackLoudness',
+        'PlaybackRegionsEnabled',
+        'PlaybackSpeed',
+        'Playing',
+        'TimePosition',
+        'Volume',
+        'SoundGroup',
+    },
 }
 
 local CONTENT_PROPS_BY_CLASSNAME = {
@@ -575,6 +597,7 @@ local CONTENT_PROPS_BY_CLASSNAME = {
     ShirtGraphic = { 'Graphic' },
     ImageButton = { 'Image' },
     CharacterMesh = { 'MeshId', 'OverlayTextureId' },
+    Sound = { 'SoundId', 'AudioContent' },
 }
 
 local EXCLUDED_PROPERTIES = {
